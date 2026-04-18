@@ -49,12 +49,23 @@ export default function ProgressTab({ data }) {
       if (dayLogs[task.id]) completedCount++
     })
     const progressPercent = daysPassed > 0 ? (completedCount / daysPassed) * 100 : 0
+    const cat = data.categories?.find(c => c.id === task.categoryId)
     return {
       ...task,
+      categoryName: cat?.name || 'Uncategorized',
       completedCount,
       progressPercent
     }
   })
+
+  // Group task progress by category for better organization
+  const groupedTasks = taskProgress.reduce((acc, task) => {
+    if (!acc[task.categoryName]) {
+      acc[task.categoryName] = []
+    }
+    acc[task.categoryName].push(task)
+    return acc
+  }, {})
 
   return (
     <div className="flex-col gap-8 pb-10">
@@ -105,26 +116,58 @@ export default function ProgressTab({ data }) {
         </div>
       )}
 
-      {/* Individual Task Progress */}
-      <div className="mt-2">
-        <h2 className="text-xl font-bold mb-5 flex items-center gap-2 border-b border-border-color pb-3">
-          <TrendingUp size={24} className="text-accent"/> Task Performance
-        </h2>
-        <div className="flex-col gap-4">
-          {taskProgress.map(task => (
-            <div key={task.id} className="flex-col bg-bg-secondary p-5 rounded-xl border border-border-color shadow-sm transition-all hover:border-accent-primary">
-              <div className="flex justify-between items-center mb-4">
-                <span className="font-semibold text-lg text-text-primary">{task.name}</span>
-                <span className="text-base font-black text-accent">{Math.round(task.progressPercent)}%</span>
-              </div>
-              <div className="progress-container bg-bg-primary shadow-inner" style={{ height: '0.6rem', borderRadius: '999px' }}>
-                <div className="progress-fill" style={{ width: `${task.progressPercent}%`, opacity: 0.9, borderRadius: '999px' }}></div>
+      {/* Advanced Task Performance */}
+      <div className="mt-4">
+        <div className="flex justify-between items-end border-b border-border-color pb-3 mb-6">
+          <h2 className="text-2xl font-black flex items-center gap-2 text-text-primary">
+            <TrendingUp size={28} className="text-accent"/> Performance
+          </h2>
+        </div>
+        
+        <div className="flex-col gap-8">
+          {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
+            <div key={categoryName} className="flex-col gap-4">
+              <h3 className="text-sm font-bold text-text-secondary uppercase tracking-widest pl-1">{categoryName}</h3>
+              <div className="flex-col gap-3">
+                {tasks.map(task => (
+                  <div key={task.id} className="relative bg-bg-secondary p-4 rounded-xl border border-border-color shadow-sm transition-all hover:border-accent-primary hover:shadow-md group overflow-hidden">
+                    {/* Background subtle gradient for high performers */}
+                    {task.progressPercent >= 80 && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-success to-transparent opacity-5 rounded-xl"></div>
+                    )}
+                    
+                    <div className="flex justify-between items-start mb-3 relative z-10">
+                      <div className="flex-col gap-1">
+                        <span className="font-bold text-lg text-text-primary group-hover:text-accent transition-colors">{task.name}</span>
+                        <span className="text-xs font-medium text-text-secondary">
+                          {task.completedCount} out of {daysPassed} days
+                        </span>
+                      </div>
+                      <div className="flex-col items-end">
+                        <span className={`text-2xl font-black ${task.progressPercent >= 80 ? 'text-success' : task.progressPercent >= 50 ? 'text-accent' : 'text-danger'}`}>
+                          {Math.round(task.progressPercent)}%
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="progress-container bg-bg-primary shadow-inner" style={{ height: '0.5rem', borderRadius: '999px' }}>
+                      <div className="progress-fill shadow-sm" style={{ 
+                        width: `${task.progressPercent}%`, 
+                        background: task.progressPercent >= 80 ? 'var(--success)' : task.progressPercent >= 50 ? 'var(--accent-gradient)' : 'var(--danger)', 
+                        borderRadius: '999px' 
+                      }}></div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}
+          
           {taskProgress.length === 0 && (
-            <div className="text-center p-8 border border-dashed border-border-color rounded-xl">
-              <p className="text-sm font-medium text-text-secondary">No tasks to track yet.</p>
+            <div className="text-center p-10 border-2 border-dashed border-border-color rounded-xl flex-col items-center justify-center bg-bg-secondary opacity-80">
+              <TrendingUp size={40} className="text-text-secondary mb-3" />
+              <p className="text-base font-semibold text-text-primary mb-1">No tasks to track yet</p>
+              <p className="text-sm text-text-secondary">Add tasks in settings to see your performance here.</p>
             </div>
           )}
         </div>
